@@ -94,3 +94,42 @@ The aim was to run a security-critical service end to end and apply the controls
 - **PC bypassing the Pi-hole:** `nslookup vault.home.arpa 192.168.1.5` worked, but the default lookup failed. Comparing the two showed the PC was asking an IPv6 DNS server advertised by the router, which returned "non-existent domain". I disabled IPv6 on the PC adapter and flushed the DNS cache.
 - **Server unable to resolve its own vault name:** curl on the server failed with "Could not resolve host". resolvectl showed systemd-resolved using 1.1.1.1, which does not know private names. I added a `127.0.0.1 vault.home.arpa` entry to `/etc/hosts` rather than removing the public resolver.
 
+## Screenshots & Evidence
+
+### Network configuration
+
+The Vaultwarden VM has a static address of `192.168.1.9/24` on `ens33`, a default route via the router at `192.168.1.1`, and working connectivity to the gateway.
+
+![IP Address Configuration](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/IP%20addr.png)
+
+![Routing Configuration](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/IP%20route.png)
+
+![Ping test](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/Ping.png)
+
+### SSH hardening
+
+Password, keyboard-interactive and root logins are disabled in the effective SSH configuration. A password login attempt from the PC is refused with `Permission denied (publickey)`.
+
+![SSH hardening](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/SSH%20Hardening.png)
+
+![SSH Password Login Refused](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/SSH%20Password%20Refused.png)
+
+### Firewall
+
+UFW allows only SSH (22), HTTP (80) and HTTPS (443), and only from the home network (`192.168.1.0/24`).
+
+![UFW firewall status](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/UFW%20Status.png)
+
+### Container network isolation
+
+The container is published on `127.0.0.1:8080` only. A connection to port 8080 from the PC times out, so the service is reachable only through the Caddy reverse proxy.
+
+![Loopback binding on the server](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/Loopback.png)
+
+![Port 8080 unreachable from the PC](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/Loopback%20binding.png)
+
+### HTTPS access via local domain
+
+The Vaultwarden web interface loads at `vault.home.arpa`, using the Pi-hole DNS record and the Caddy reverse proxy.
+
+![Vaultwarden login page](https://raw.githubusercontent.com/Aziyah-Tech/Vaultwarden-Homelab/main/vault.home.arpa.png)
